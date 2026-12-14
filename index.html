@@ -121,6 +121,8 @@ nav.tabs::-webkit-scrollbar{display:none}
 .retry{margin-top:14px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:8px 20px;border-radius:8px;cursor:pointer}
 footer{border-top:1px solid var(--border);color:var(--muted);font-size:.76rem;text-align:center;padding:24px 20px 40px}
 footer a{color:var(--accent)}
+.jphead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px;font-size:.86rem}
+.jphead a{color:var(--muted);font-size:.74rem}
 @media(max-width:920px){
   #fltbtn{display:block}
   aside{position:fixed;left:0;top:0;bottom:0;z-index:40;background:var(--bg);border-right:1px solid var(--border);padding:20px 14px;transform:translateX(-100%);transition:transform .2s;max-height:none;width:262px}
@@ -189,7 +191,7 @@ let store=null; try{ store = typeof localStorage!=="undefined" ? localStorage : 
 let L = (store&&store.getItem("lang")) || (typeof navigator!=="undefined"&&String(navigator.language||"").toLowerCase().startsWith("ja")?"ja":"en");
 if(!["ja","en"].includes(L)) L="en";
 const STR = {
-  tagline:{ja:"世界の無料公開Webサービスを4時間ごとに巡回 — 車輪の再発明、その前に。",en:"Free web services from around the world, crawled every 4 hours — check before you reinvent the wheel."},
+  tagline:{ja:"サイトを探すなら OSS TIMES — 個人が作った日本のサイトと、世界の無料サービスを毎日集めています。",en:"Free web services from around the world, crawled every 4 hours — check before you reinvent the wheel."},
   searchPh:{ja:"検索（日本語OK: 写真, 監視, kanban, RAG…）",en:"Search (photos, monitoring, kanban, RAG…)"},
   aiBtn:{ja:"🤖 AI検索",en:"🤖 AI Search"},
   filter:{ja:"☰ フィルタ",en:"☰ Filters"},
@@ -201,6 +203,10 @@ const STR = {
   devTotal:{ja:"総掲載数",en:"Total listings"},
   jpFirst:{ja:"🇯🇵 日本発を優先",en:"🇯🇵 Japan first"},
   sort:{ja:["🚀 急上昇（★/日）","⭐ スター数","🆕 公開が新しい","🕒 最近更新"],en:["🚀 Rising (★/day)","⭐ Stars","🆕 Newest","🕒 Recently updated"]},
+  tabJp:{ja:"🇯🇵 日本のサイト",en:"🇯🇵 Japanese sites"},
+  jpNote:{ja:n=>`個人が作って公開している日本のサイト <b>${n}件</b>。ジャンルを問わず毎日集めています。`,en:n=>`<b>${n}</b> sites made by people in Japan, collected daily.`},
+  jpRandom:{ja:"🎲 どれか1つ開く",en:"🎲 Surprise me"},jpRemove:{ja:"掲載をやめてほしい方",en:"Remove my site"},
+  jpMade:{ja:"🔧 作者の紹介",en:"🔧 About"},
   tabAll:{ja:"📚 すべて",en:"📚 All"},tabPosts:{ja:"📰 紹介記事",en:"📰 Articles"},tabDir:{ja:"📂 カテゴリ一覧",en:"📂 All categories"},
   results:{ja:"件",en:" results"},
   noResults:{ja:"条件に合うサービスが見つかりませんでした。フィルタを解除するか、🤖AI検索をお試しください。",en:"No services match. Clear filters or try 🤖 AI Search."},
@@ -245,7 +251,7 @@ const DESC_NOISE = /\b(awesome list|curated list|a list of|collection of (links|
 const ADULT = /\bnsfw\b|porn|hentai|xxx|18\+|not-for-all-audiences|erotic|onlyfans/i;
 const isNoise = (name,topics,desc) => NAME_NOISE.test(name||"") || (topics||[]).some(t=>TOPIC_NOISE.has(t)) || DESC_NOISE.test(desc||"") || ADULT.test([name,desc,...(topics||[])].join(" "));
 
-const SRC = { gh:{name:"GitHub",color:"#e6edf3"}, gl:{name:"GitLab",color:"#fc6d26"}, cb:{name:"Codeberg",color:"#4793cc"}, hf:{name:"🤗 Spaces",color:"#ffd21e"}, hn:{name:"Show HN",color:"#ff6600"}, rd:{name:"Reddit",color:"#ff4500"}, dv:{name:"Dev.to",color:"#a3b3ff"}, bs:{name:"Bluesky",color:"#0085ff"}, ms:{name:"Mastodon",color:"#6364ff"}, lb:{name:"Lobsters",color:"#ac130d"}, qi:{name:"Qiita",color:"#55c500"}, zn:{name:"Zenn",color:"#3ea8ff"}, own:{name:"📌 Pick",color:"#3fb950"} };
+const SRC = { gh:{name:"GitHub",color:"#e6edf3"}, gl:{name:"GitLab",color:"#fc6d26"}, cb:{name:"Codeberg",color:"#4793cc"}, hf:{name:"🤗 Spaces",color:"#ffd21e"}, hn:{name:"Show HN",color:"#ff6600"}, rd:{name:"Reddit",color:"#ff4500"}, dv:{name:"Dev.to",color:"#a3b3ff"}, bs:{name:"Bluesky",color:"#0085ff"}, ms:{name:"Mastodon",color:"#6364ff"}, lb:{name:"Lobsters",color:"#ac130d"}, qi:{name:"Qiita",color:"#55c500"}, zn:{name:"Zenn",color:"#3ea8ff"}, own:{name:"📌 Pick",color:"#3fb950"}, jp:{name:"🇯🇵 日本のサイト",color:"#ff8fa3"} };
 
 const TLD_CC = { jp:"JP",de:"DE",fr:"FR",uk:"GB",in:"IN",br:"BR",kr:"KR",tw:"TW",es:"ES",it:"IT",nl:"NL",pl:"PL",ru:"RU",ca:"CA",au:"AU",ch:"CH",se:"SE",no:"NO",fi:"FI",dk:"DK",cz:"CZ",at:"AT",be:"BE",pt:"PT",gr:"GR",tr:"TR",il:"IL",sg:"SG",id:"ID",th:"TH",vn:"VN",my:"MY",ph:"PH",mx:"MX",ar:"AR",cl:"CL",nz:"NZ",ie:"IE",ua:"UA",hu:"HU",ro:"RO",bg:"BG",hr:"HR",rs:"RS",sk:"SK",si:"SI",cn:"CN",hk:"HK" };
 const tldCountry = u => { try { const t = new URL(u).hostname.split(".").pop().toLowerCase(); return TLD_CC[t] || null; } catch(e){ return null; } };
@@ -314,7 +320,7 @@ const EN_MAPS = {
   age:{"今月":"This month","3ヶ月以内":"Last 3 months","1年以内":"This year","1年以上前":"Older"},
 };
 const disp = (g,v) => L==="ja" ? v : (EN_MAPS[g]&&EN_MAPS[g][v]) || v;
-const FACET_HEADS = {co:{ja:"🌍 国",en:"🌍 Country"},uc:{ja:"🎯 用途",en:"🎯 Use case"},genre:{ja:"🧩 ジャンル",en:"🧩 Genre"},src:{ja:"🌍 提供元",en:"🌍 Source"},lang:{ja:"💻 開発言語",en:"💻 Language"},feat:{ja:"✨ 特徴",en:"✨ Features"},scale:{ja:"⭐ 人気規模",en:"⭐ Popularity"},age:{ja:"🕒 公開時期",en:"🕒 Launched"},lic:{ja:"📜 ライセンス",en:"📜 License"}};
+const FACET_HEADS = {host:{ja:"📍 置き場所",en:"📍 Hosted on"},co:{ja:"🌍 国",en:"🌍 Country"},uc:{ja:"🎯 用途",en:"🎯 Use case"},genre:{ja:"🧩 ジャンル",en:"🧩 Genre"},src:{ja:"🌍 提供元",en:"🌍 Source"},lang:{ja:"💻 開発言語",en:"💻 Language"},feat:{ja:"✨ 特徴",en:"✨ Features"},scale:{ja:"⭐ 人気規模",en:"⭐ Popularity"},age:{ja:"🕒 公開時期",en:"🕒 Launched"},lic:{ja:"📜 ライセンス",en:"📜 License"}};
 const LANG_COLORS = {JavaScript:"#f1e05a",TypeScript:"#3178c6",Python:"#3572A5",Go:"#00ADD8",Rust:"#dea584",Java:"#b07219","C++":"#f34b7d",C:"#555555","C#":"#178600",PHP:"#4F5D95",Ruby:"#701516",Swift:"#F05138",Kotlin:"#A97BFF",Dart:"#00B4AB",Vue:"#41b883",Svelte:"#ff3e00",HTML:"#e34c26",CSS:"#663399",Shell:"#89e051",Elixir:"#6e4a7e",Scala:"#c22d40",Zig:"#ec915c",Lua:"#000080",gradio:"#ffd21e",streamlit:"#ff4b4b",docker:"#2496ed",static:"#8b949e"};
 
 const DICT = {
@@ -384,8 +390,10 @@ function featOf(it){
   if(daysSince(it.c)<31) f.push("🆕 今月公開");
   return f;
 }
+const siteKey = u => { try { const x=new URL(u); return (x.hostname+x.pathname.replace(/\/(index\.html?)?$/,"")).toLowerCase(); } catch(e){ return null; } };
 const FACETS = [
-  {id:"uc", top:19, get:ucGet},
+  {id:"uc", top:24, get:ucGet},
+  {id:"host", top:6, get:it=>it.host?[it.host]:[]},
   {id:"genre", top:16, get:it=>[genreOf(it)]},
   {id:"src", top:9, get:it=>[SRC[it.src]?.name||it.src]},
   {id:"co", top:15, get:it=>it.co?[it.co]:[]},
@@ -406,6 +414,7 @@ async function boot(){
       if(r.ok){ const d=await r.json();
         if(d.items&&d.items.length&&!d.meta.seed){ state.items=d.items; state.generatedAt=d.meta.generatedAt; state.mode="auto"; ok=true; } }
     }catch(e){}
+    if(ok) await loadJp();
     try{ const ar=await fetch("data/articles.json",{cache:"no-store"}); if(ar.ok) state.articles=(await ar.json()).articles||[]; }catch(e){}
   }
   if(!ok){
@@ -414,6 +423,20 @@ async function boot(){
       for(const c of cl){ state.items.push({src:c.src||"own",f:c.f||c.n,n:c.n,o:c.o||"",a:c.a||"",u:c.u||c.h||"#",h:c.h||null,d:c.d||"",dj:c.dj||(/[぀-ヿ]/.test(c.d||"")?c.d:null),e:c.e||null,s:c.s||0,fk:0,l:c.l||null,t:c.t||[],lic:c.lic||null,c:c.c||new Date().toISOString(),p:c.p||new Date().toISOString(),cats:c.cats||[],uc:c.uc}); } } }catch(e){}
   }
   buildAll();
+}
+
+/* 日本のサイト（scripts/fetch-jp-sites.mjs が作る）。すでに載っているものは、置き場所だけ書き足す */
+async function loadJp(){
+  try{
+    const r=await fetch("data/jp-sites.json",{cache:"no-store"}); if(!r.ok) return;
+    const byKey=new Map(state.items.filter(i=>i.h).map(i=>[siteKey(i.h),i]));
+    for(const x of (await r.json()).items||[]){
+      const same=byKey.get(siteKey(x.u));
+      if(same){ same.host=x.host; same.cats=[...(same.cats||[]),"jp"]; same.r=x.r; continue; }
+      state.items.push({src:"jp",f:siteKey(x.u),n:x.n,o:x.o||"",a:"",u:x.u,h:x.u,r:x.r,via:x.via,d:x.d||"",dj:x.d||"",e:null,s:x.s||0,fk:0,l:null,t:x.t||[],lic:null,c:x.c,p:x.p,cats:["jp"],co:"JP",uc:x.g,host:x.host,img:x.img});
+    }
+    if(L==="ja"&&!state.q) state.tab="jp";
+  }catch(e){}
 }
 
 async function liveFetch(){
@@ -510,7 +533,8 @@ async function liveFetch(){
 /* ===== 集計 ===== */
 function countBy(get){
   const m=new Map();
-  for(const it of state.items) for(const v of get(it)) if(v) m.set(v,(m.get(v)||0)+1);
+  const pool=state.tab==="jp"?state.items.filter(i=>(i.cats||[]).includes("jp")):state.items; // 見ているタブの中の件数を出す
+  for(const it of pool) for(const v of get(it)) if(v) m.set(v,(m.get(v)||0)+1);
   return [...m.entries()].sort((a,b)=>b[1]-a[1]);
 }
 let MIXED=[];
@@ -553,12 +577,12 @@ function buildAll(){ computeMixed(); updateTexts(); renderTabs(); renderSidebar(
 
 function renderTabs(){
   const cnt = id => id==="all" ? state.items.length : id==="favs" ? state.favs.size : state.items.filter(i=>(i.cats||[]).includes(id)).length;
-  const defs=[...CATEGORIES.map(c=>({id:c.id,label:CAT_LABELS[c.id][L]})),{id:"all",label:T("tabAll")},{id:"favs",label:T("tabFavs")},{id:"posts",label:T("tabPosts")},{id:"dir",label:T("tabDir")}];
+  const defs=[...(cnt("jp")?[{id:"jp",label:T("tabJp")}]:[]),...CATEGORIES.map(c=>({id:c.id,label:CAT_LABELS[c.id][L]})),{id:"all",label:T("tabAll")},{id:"favs",label:T("tabFavs")},{id:"posts",label:T("tabPosts")},{id:"dir",label:T("tabDir")}];
   $("#tabs").innerHTML = defs.map(d=>`<button class="tab${d.id===state.tab?" on":""}" data-tab="${d.id}">${d.label}${d.id!=="dir"&&d.id!=="posts"?`<span class="cnt">${cnt(d.id)}</span>`:d.id==="posts"?`<span class="cnt">${state.articles.length}</span>`:""}</button>`).join("");
 }
 
 function renderSidebar(){
-  $("#sidebar").innerHTML = FACETS.map(fc=>{
+  $("#sidebar").innerHTML = FACETS.filter(fc=>state.tab!=="jp"||["uc","host","age"].includes(fc.id)||state.facets[fc.id]).map(fc=>{
     const rows=countBy(fc.get).slice(0,fc.top);
     if(!rows.length)return"";
     return `<div class="fgroup"><div class="fhead">${FACET_HEADS[fc.id][L]}</div>`+
@@ -604,24 +628,27 @@ function render(){
     list.sort(sorters[state.sort]);
     if(state.jpFirst){ const jp=list.filter(x=>x.it.co==="JP"), rest=list.filter(x=>x.it.co!=="JP"); list=[...jp,...rest]; }
   }
+  if(state.tab!=="jp"&&!state.q&&!state.facets.host&&!state.ai&&state.tab!=="favs"&&state.tab!=="all") list=list.filter(x=>x.it.src!=="jp");
+  state.list=list;
   $("#rescount").textContent=list.length+T("results");
   const slice=list.slice(0,state.shown);
   const moreN=list.length-slice.length;
-  el.innerHTML=list.length
+  const head=state.tab==="jp"?`<div class="jphead"><span>${T("jpNote")(list.length)}</span><button class="retry" id="jprandom" style="margin:0">${T("jpRandom")}</button><a href="https://github.com/metamonNo/oss-times/issues/new?title=${encodeURIComponent("[掲載をやめる] ")}" target="_blank" rel="noopener">${T("jpRemove")}</a></div>`:"";
+  el.innerHTML=head+(list.length
     ? `<div class="grid">${slice.map(x=>card(x.it,x.reason)).join("")}</div>`+(moreN>0?`<div class="state" style="padding:24px"><button class="retry" id="morebtn">${T("more")(moreN)}</button></div>`:"")
-    : `<div class="state">${T("noResults")}</div>`;
+    : `<div class="state">${T("noResults")}</div>`);
 }
 
 function thumbInner(it){
   const isNew=daysSince(it.c)<31;
   const genre=genreOf(it);
   const src=SRC[it.src]||{name:it.src,color:"#888"};
-  const og=it.src==="gh"?`<img loading="lazy" src="https://opengraph.githubassets.com/1/${esc(it.f)}" alt="" onerror="this.remove()">`:"";
+  const og=it.src==="gh"?`<img loading="lazy" src="https://opengraph.githubassets.com/1/${esc(it.f)}" alt="" onerror="this.remove()">`:it.img?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(it.img)}" alt="" onerror="this.remove()">`:"";
   const phTxt=it.e?esc(it.e):esc((it.n||"?")[0].toUpperCase());
   return `<div class="ph">${phTxt}</div>${og}
     ${isNew?`<span class="badge-new">${esc(STR.day[L](Math.max(1,Math.floor(daysSince(it.c)))))}</span>`:""}
     ${genre&&genre!=="その他"?`<span class="badge-genre">${esc(disp("genre",genre))}</span>`:""}
-    <span class="badge-src" style="color:${src.color}">${esc(src.name)}</span>`;
+    <span class="badge-src" style="color:${src.color}">${esc(it.src==="jp"?it.host:src.name)}</span>`;
 }
 
 function card(it,reason){
@@ -638,7 +665,7 @@ function card(it,reason){
     <div class="titlerow">
       ${it.a?`<img loading="lazy" src="${esc(it.a)}" alt="" onerror="this.remove()">`:""}
       <a class="name" href="${esc(it.u)}" target="_blank" rel="noopener">${it.o&&it.o!==it.n?`<span class="owner">${esc(it.o)}/</span>`:""}${esc(it.n)}</a>
-      <span class="stars">★ ${fmtStars(it.s)}</span>
+      ${it.src==="jp"&&!it.s?"":`<span class="stars">★ ${fmtStars(it.s)}</span>`}
     </div>
     ${reason?`<div class="aireason">🤖 ${esc(reason)}</div>`:""}
     <p class="desc" ${showTr?`title="${esc(T("orig")+it.d)}"`:""}>${showTr?'<span class="trbadge">訳</span>':""}${esc(descText)||T("noDesc")}</p>
@@ -653,7 +680,7 @@ function card(it,reason){
   </div>
   <div class="actions">
     ${it.h?`<a class="btn site" href="${esc(it.h)}" target="_blank" rel="noopener">${T("visit")}</a>`:""}
-    <a class="btn" href="${esc(it.u)}" target="_blank" rel="noopener">${esc(SRC[it.src]?.name||"Link")}</a>
+    <a class="btn" href="${esc(it.src==="jp"?it.r:it.u)}" target="_blank" rel="noopener">${it.src==="jp"?T("jpMade"):esc(SRC[it.src]?.name||"Link")}</a>
     <button class="btn favbtn${fav?" on":""}" data-fav="${esc(key)}" title="favorite">${fav?"♥":"♡"}</button>
   </div>
 </article>`;
@@ -787,9 +814,11 @@ $("#sidebar").addEventListener("click",e=>{
 });
 $("#tabs").addEventListener("click",e=>{
   const b=e.target.closest(".tab"); if(!b)return;
-  state.tab=b.dataset.tab; state.shown=CHUNK; renderTabs(); render();
+  if(b.dataset.tab!==state.tab&&(b.dataset.tab==="jp"||state.tab==="jp")) for(const g in state.facets) state.facets[g]=null; // 絞り込みの中身がタブで違うので持ち越さない
+  state.tab=b.dataset.tab; state.shown=CHUNK; renderTabs(); renderSidebar(); render();
 });
 $("#content").addEventListener("click",e=>{
+  if(e.target.id==="jprandom"){ const x=state.list[Math.floor(Math.random()*state.list.length)]; if(x) window.open(x.it.h,"_blank","noopener"); return; }
   if(e.target.id==="morebtn"){ state.shown+=CHUNK; render(); return; }
   const fb=e.target.closest(".favbtn");
   if(fb){ const k=fb.dataset.fav; state.favs.has(k)?state.favs.delete(k):state.favs.add(k); saveFavs(); renderTabs(); render(); return; }

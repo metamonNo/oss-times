@@ -106,3 +106,14 @@ push直後にActionsが全ソースを巡回し、実データ＋和訳＋記事
 ├── scripts/fetch-data.mjs            # 8ソース巡回+翻訳+記事生成（Node 20+、依存なし）
 └── .github/workflows/update-data.yml # 1日3回の自動巡回
 ```
+
+## 🇯🇵 日本のサイト
+
+求人ならインディード、サイトなら OSS TIMES。個人が作って Vercel / Netlify / GitHub Pages / Cloudflare に置いた日本語のサイトを、ジャンルを問わず集めます。
+
+- 集める: `node scripts/fetch-jp-sites.mjs`（自動巡回に相乗りして1日2回。`--force` ですぐ動く）
+- 拾う先: GitHub の Website 欄、Qiita / Zenn の記事。作者が自分で知らせているものだけで、URLの総当たりはしない
+- 載せない: 検索に載せない印（noindex）のあるもの、ログインしないと見られないもの、成人向け、有名企業のログイン画面の模倣
+- 開けなくなったサイトは、2回続けて開けなければ自動で消える
+- 掲載をやめる: `data/jp-block.json` の `block` に `foo.vercel.app` か `@作者名` を足す
+- 検査: `node --test tests/jp-sites.test.mjs`
