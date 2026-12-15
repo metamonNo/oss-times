@@ -40,6 +40,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SAFE_BROWSING_API_KEY: ${{ secrets.SAFE_BROWSING_API_KEY }}
 
+      - name: 世界のサイトを集める（1日2回だけ動く）
+        continue-on-error: true
+        timeout-minutes: 60
+        run: node scripts/fetch-jp-sites.mjs --world
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SAFE_BROWSING_API_KEY: ${{ secrets.SAFE_BROWSING_API_KEY }}
+
       - name: 変更があればコミット
         run: |
           git config user.name "github-actions[bot]"
@@ -47,4 +55,4 @@ jobs:
           git add data/
           git diff --cached --quiet && echo "変更なし" && exit 0
           git commit -m "chore: データ更新 $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push
+          git pull --rebase -X theirs && git push

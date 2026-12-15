@@ -116,4 +116,5 @@ push直後にActionsが全ソースを巡回し、実データ＋和訳＋記事
 - 載せない: 検索に載せない印（noindex）のあるもの、ログインしないと見られないもの、成人向け、有名企業のログイン画面の模倣
 - 開けなくなったサイトは、2回続けて開けなければ自動で消える
 - 掲載をやめる: `data/jp-block.json` の `block` に `foo.vercel.app` か `@作者名` を足す
+- 世界版: `--world` を付けると英語など18言語を集めて `data/world-sites.json` に書く。説明は日本語に訳し、英語は星3つ以上だけ
 - 検査: `node --test tests/jp-sites.test.mjs`

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 日本のサイト集め（data/jp-sites.json）。
+/* 日本のサイト集め（data/jp-sites.json）と、世界のサイト集め（--world、data/world-sites.json）。
  *
  * ねらい: 「求人ならインディード、サイトなら OSS TIMES」。個人が作って
  * Vercel / Netlify / GitHub Pages / Cloudflare に置いた日本語のサイトを、ジャンルを問わず1か所に集める。
@@ -10,7 +10,7 @@
  * サブドメインの総当たりや証明書ログの探索はしない（うっかり公開されただけのサイトまで拾ってしまう）。
  * noindex のサイト（検索に載せてほしくない意思表示）と、開けないサイトは載せない。
  *
- * 使い方: node scripts/fetch-jp-sites.mjs [--force] [--pages N]
+ * 使い方: node scripts/fetch-jp-sites.mjs [--world] [--force] [--pages N]
  * 前回から10時間たっていなければ何もしない（4時間ごとの巡回に相乗りして、1日2回だけ動く）。
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -18,7 +18,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
-const OUT = join(DIR, "jp-sites.json"), BLOCK = join(DIR, "jp-block.json");
+const WORLD = process.argv.includes("--world");
+const JP_OUT = join(DIR, "jp-sites.json"), OUT = WORLD ? join(DIR, "world-sites.json") : JP_OUT, BLOCK = join(DIR, "jp-block.json");
 const TOKEN = process.env.GITHUB_TOKEN || "";
 const SB_KEY = process.env.SAFE_BROWSING_API_KEY || "";
 const MAX = 5000, RECHECK_DAYS = 14, RECHECK_MAX = 400;
@@ -39,6 +40,35 @@ export const WORDS = ["ツール", "アプリ", "ゲーム", "クイズ", "シ�
   "データ", "可視化", "統計", "株価", "税金", "年金", "給料", "不動産", "介護", "病院", "薬", "筋トレ", "ダイエット", "スポーツ", "野球", "サッカー", "競馬", "釣り", "キャンプ", "車", "バイク", "自転車",
   "農業", "園芸", "ペット", "猫", "犬", "買い物", "フリマ", "求人", "就活", "資格", "試験", "過去問", "数学", "理科", "歴史", "地理", "授業", "学校", "大学", "地域", "観光", "温泉", "神社", "図書館", "法律", "選挙", "オープンデータ",
   "AI", "チャット", "掲示板", "イベント", "結婚式", "お店", "カフェ", "ラーメン", "お酒", "ファッション", "デザイン", "配色", "アート", "ドット絵", "3D", "宇宙", "星座", "電子工作"];
+
+/* 世界版の言葉。[言語, 最低スター数, 言葉]。英語は課題の提出物がとても多いので、他人が1人でも星を付けたものより少し厳しめにする */
+export const WORLD_WORDS = [
+  ["en", 3, "game,puzzle,quiz,simulator,calculator,generator,converter,tool,editor,viewer,visualizer,map,weather,travel,recipe,fitness,health,budget,finance,calendar,timer,habit,notes,todo,music,piano,drum,photo,image editor,video,wallpaper,color palette,icons,font,pixel art,ascii,3D,shader,physics,chemistry,math,astronomy,space,history,language learning,typing,flashcards,education,kids,chess,card game,tarot,random,dashboard,tracker,open data,climate,earthquake,train,bus,flight,bike,book,movie,anime,pokemon,minecraft,sports,football,garden,pets,birds,museum,art,story,writing,resume,portfolio,blog,privacy,accessibility,AI,chat,translator,playground,interactive,explorer,directory,community"],
+  ["es", 1, "juego,herramienta,calculadora,mapa,recetas,aprender,música,generador,educación,viajes"],
+  ["pt", 1, "jogo,ferramenta,calculadora,mapa,receitas,aprender,música,gerador,estudos,finanças"],
+  ["fr", 1, "jeu,outil,calculatrice,carte interactive,recettes,apprendre,musique,générateur,école,voyage"],
+  ["de", 1, "Spiel,Werkzeug,Rechner,Karte,Rezepte,lernen,Musik,Generator,Schule,Reise"],
+  ["it", 1, "gioco,strumento,calcolatore,mappa,ricette,imparare,musica,generatore,scuola,viaggio"],
+  ["nl", 1, "spel,hulpmiddel,rekenmachine,kaart,leren,muziek"],
+  ["pl", 1, "gra,narzędzie,kalkulator,mapa,nauka,muzyka"],
+  ["tr", 1, "oyun,araç,hesaplama,harita,tarif,öğrenme,müzik"],
+  ["ru", 1, "игра,инструмент,калькулятор,карта,рецепты,обучение,музыка,генератор"],
+  ["uk", 1, "гра,інструмент,калькулятор,мапа,навчання"],
+  ["ko", 1, "게임,도구,계산기,지도,퀴즈,학습,음악,생성기,여행,시뮬레이터"],
+  ["zh", 2, "工具,游戏,计算器,地图,学习,音乐,生成器,编辑器,導航,遊戲,旅行,模拟器"],
+  ["vi", 1, "trò chơi,công cụ,học tập,bản đồ,âm nhạc"],
+  ["id", 1, "permainan,alat,kalkulator,peta,belajar,resep"],
+  ["th", 0, "เกม,เครื่องมือ,คำนวณ,เรียน"], ["ar", 0, "لعبة,أداة,حاسبة,تعلم,خريطة"], ["hi", 0, "खेल,हिंदी,कैलकुलेटर"],
+].flatMap(([lg, stars, ws]) => ws.split(",").map((w) => ({ w, lg, stars })));
+const JOB_WORDS = WORLD ? WORLD_WORDS : WORDS.map((w) => ({ w, lg: "ja", stars: 0 }));
+
+/* サイトの言語。ひな形の lang="en" のまま外国語で書く人が多いので、文字 → lang属性 → 探した言葉 の順に決める */
+export function langOf(text, htmlLang, wordLang) {
+  for (const [lg, re] of [["ja", /[぀-ヿ]/], ["ko", /[가-힣]/], ["uk", /[іїєґ]/i], ["ru", /[а-я]{3}/i], ["ar", /[؀-ۿ]{3}/], ["th", /[฀-๿]{3}/], ["hi", /[ऀ-ॿ]{3}/], ["zh", /[一-鿿]{2}/]]) if (re.test(text)) return lg;
+  const h = String(htmlLang || "").toLowerCase().split(/[-_]/)[0];
+  if (/^[a-z]{2}$/.test(h) && h !== "en" && h !== "ja") return h;
+  return wordLang && !/^(ja|ko|ru|uk|ar|th|hi|zh)$/.test(wordLang) ? wordLang : "en";
+}
 
 /* ===== ジャンル分け ===== */
 const GENRES = [
@@ -65,14 +95,21 @@ export function genresOf(text) { const g = GENRES.filter(([, re]) => re.test(tex
 /* ===== 載せないもの ===== */
 const ADULT = /\bnsfw\b|porn|hentai|xxx|18禁|R-?18|アダルト|エロ|出会い系|オンラインカジノ|裏垢/i;
 const JUNK = /クローン|\bclone\b|模写|課題提出|練習用|テスト用|動作確認用/i;
+/* 世界版で足すもの: 賭けごと・海賊版・不正行為の道具・他サービスの偽サイト */
+const WORLD_BAD = /casino|betting|\bslots?\b|gambl|博彩|赌|카지노|토토|\bwarez\b|\bcracked?\b|keygen|\bpirat|mod ?apk|\bcheats?\b|aimbot|\bhacks?\b|刷分|刷课|破解|翻墙|free (robux|v-?bucks|nitro)|airdrop|seed phrase|wallet connect|proxy (list|subscription)|free (proxies|proxy|vpns?)|v2ray|vmess|vless|shadowsocks|\bnfts?\b|\bminting\b|(video|youtube|tiktok|instagram|media) ?download|torrent|\biptv\b|emulator|save editor|launcher for minecraft|porno|\bescort|\bsexy?\b|成人|色情|18\+/i;
+const WORLD_JUNK = /\bclones?\b|homework|assignment|coursework|bootcamp|\bcapstone\b|for (learning|practice) purposes|practice project|my first|\btemplate\b|boilerplate|starter|awesome[- ]|curated list|tutorial project|\btest (repo|site|web)\b/i;
 /* 有名企業のログイン画面をまねたものは、練習作品でも載せない（だましサイトとの区別がつかない） */
 const FAKE = /(amazon|楽天|yahoo|paypay|メルカリ|三井住友|三菱UFJ|みずほ|ゆうちょ|ヤマト運輸|佐川|国税庁|apple ?id|google|microsoft|line).{0,12}(ログイン|サインイン|log ?in|sign ?in)/i;
 const DEFAULT_TITLE = /^(vite( \+ .*)?( app)?|react app|create next app|next\.js|document|home|index|untitled|my app|app|title|ホーム|トップ|v0 app|lovable app|expo|flutter.*)$/i;
 const LOGIN_ONLY = /^(ログイン|サインイン|log ?in|sign ?in)(\s|[|｜\-–—:]|$)/i, DUMP = /アセットを配置|音源.{0,20}リポジトリ/;
-export function rejectReason(s) {
+export function rejectReason(s, world = WORLD) {
   const t = [s.n, s.d, ...(s.t || [])].join(" ");
   if (ADULT.test(t)) return "成人向け"; if (FAKE.test(t)) return "ログイン画面の模倣"; if (JUNK.test(t)) return "練習・模写";
   if (LOGIN_ONLY.test(s.n)) return "ログインしないと見られない"; if (DUMP.test(t)) return "素材置き場";
+  if (world) {
+    if (WORLD_BAD.test(t)) return "賭けごと・海賊版など"; if (WORLD_JUNK.test(t)) return "課題・ひな形";
+    if (s.lg === "ja") return "日本のサイト側で扱う"; if (!s.d || s.d.length < 12) return "説明がない"; if (/^redirecting/i.test(s.n)) return "転送だけのページ"; return null;
+  }
   if (!KANA.test(s.n + s.d)) return "日本語でない"; return null;
 }
 
@@ -87,6 +124,7 @@ export function readHtml(html, base) {
   const title = unesc((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1]);
   let img = metas["og:image"] || null; try { img = img ? new URL(img, base).href : null; } catch { img = null; }
   return { title, desc: metas.description || metas["og:description"] || "", img: img && img.startsWith("https://") && img.length < 300 ? img : null,
+    lang: (html.match(/<html[^>]*\blang\s*=\s*["']?([a-zA-Z-]+)/i) || [])[1] || "",
     noindex: /noindex/i.test((metas.robots || "") + " " + (metas.googlebot || "")) };
 }
 async function look(url) {
@@ -107,13 +145,13 @@ const iso = (d) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
 async function fromGitHub(found, cursor, pages) {
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "oss-times-portal" }; if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
   /* 毎回「新しく動いたもの」の1ページ目を全部の言葉で見て、残りは続きのページを順に掘る */
-  const jobs = WORDS.map((w) => [w, 1]);
-  for (let k = 0; k < pages; k++) { const i = (cursor + k) % (WORDS.length * 9); jobs.push([WORDS[i % WORDS.length], 2 + Math.floor(i / WORDS.length)]); }
+  const W = JOB_WORDS, jobs = W.map((w) => [w, 1]);
+  for (let k = 0; k < pages; k++) { const i = (cursor + k) % (W.length * 9); jobs.push([W[i % W.length], 2 + Math.floor(i / W.length)]); }
   let calls = 0, hits = 0;
-  for (const [w, page] of jobs) {
+  for (const [{ w, lg, stars }, page] of jobs) {
     await sleep(TOKEN ? 2100 : 6500);
     let items = [];
-    const q = `${w} in:name,description pushed:>=${iso(540)}`;
+    const q = `${/ /.test(w) ? `"${w}"` : w} in:name,description pushed:>=${iso(540)}${stars ? ` stars:>=${stars}` : ""}`;
     for (let t = 0; t < 2; t++) {
       const r = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=100&page=${page}`, { headers }).catch(() => null);
       if (r && (r.status === 403 || r.status === 429)) { await sleep(60000); continue; }
@@ -123,11 +161,11 @@ async function fromGitHub(found, cursor, pages) {
     for (const r of items) {
       const h = (r.homepage || "").trim(); if (r.fork || r.archived || r.private || !hostOf(h) || isPreview(h)) continue;
       const key = siteKey(h); hits++;
-      if (!found.has(key)) found.set(key, { url: h.replace(/^http:/, "https:"), n: "", d: r.description || "", o: r.owner?.login || "", r: r.html_url, s: r.stargazers_count || 0, t: (r.topics || []).slice(0, 5), c: r.created_at, p: r.pushed_at, via: "GitHub", repo: r.name });
+      if (!found.has(key)) found.set(key, { url: h.replace(/^http:/, "https:"), n: "", d: r.description || "", o: r.owner?.login || "", r: r.html_url, s: r.stargazers_count || 0, t: (r.topics || []).slice(0, 5), c: r.created_at, p: r.pushed_at, via: "GitHub", repo: r.name, lg });
     }
   }
   console.error(`[github] ${calls}回検索 → ${hits}件（重複込み）`);
-  return (cursor + pages) % (WORDS.length * 9);
+  return (cursor + pages) % (W.length * 9);
 }
 const URLS = /https?:\/\/[a-z0-9][a-z0-9.-]*\.(?:vercel\.app|netlify\.app|github\.io|pages\.dev|workers\.dev)[^\s"'<>()（）「」、。\\]*/gi;
 function fromArticle(found, html, a) {
@@ -156,8 +194,9 @@ async function fromQiitaZenn(found) {
 
 function shape(x, page) {
   let n = page.title || ""; if (!n || DEFAULT_TITLE.test(n)) n = x.repo || new URL(x.url).hostname.split(".")[0];
-  const d = (KANA.test(page.desc) ? page.desc : x.d || page.desc || "").slice(0, 160);
+  const d = (WORLD ? (page.desc.length >= 25 ? page.desc : x.d || page.desc || "") : KANA.test(page.desc) ? page.desc : x.d || page.desc || "").slice(0, 160);
   const it = { n: n.slice(0, 80), d, u: x.url, host: hostOf(x.url), o: x.o, r: x.r, s: x.s, t: x.t || [], c: x.c, p: x.p, via: x.via, img: page.img || undefined, seen: new Date().toISOString().slice(0, 10) };
+  if (WORLD) it.lg = langOf([n, d].join(" "), page.lang, x.lg);
   it.g = genresOf([it.n, it.d, ...it.t].join(" "));
   return it;
 }
@@ -170,6 +209,22 @@ async function unsafe(urls) {
   return bad;
 }
 
+/* 世界版の説明を日本語にする。訳せなかったものは次の回に回す（原文のまま載る） */
+async function translate(items, max) {
+  let done = 0, fail = 0;
+  for (const it of items.filter((i) => !i.dj && i.d)) {
+    if (done >= max || fail >= 25) break;
+    try {
+      const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ja&dt=t&q=" + encodeURIComponent(it.d), { signal: AbortSignal.timeout(10000) });
+      const t = r.ok ? ((await r.json())[0] || []).map((s) => s[0]).join("") : ""; if (!KANA.test(t)) throw 0;
+      it.dj = t.slice(0, 200); done++;
+    } catch { fail++; await sleep(1500); }
+    await sleep(140);
+  }
+  for (const it of items) it.g = genresOf([it.n, it.d, it.dj || "", ...it.t].join(" "));
+  console.error(`翻訳: ${done}件・失敗${fail}件・残り${items.filter((i) => !i.dj && i.d).length}件`);
+}
+
 async function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? Number(process.argv[i + 1]) : d; };
   const prev = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : { meta: {}, items: [] };
@@ -180,7 +235,8 @@ async function main() {
   const have = new Map(prev.items.map((i) => [siteKey(i.u), i]));
   const found = new Map();
   const cursor = await fromGitHub(found, prev.meta.cursor || 0, arg("--pages", 60));
-  await fromQiitaZenn(found);
+  if (WORLD) for (const i of existsSync(JP_OUT) ? JSON.parse(readFileSync(JP_OUT, "utf8")).items : []) found.delete(siteKey(i.u)); // 日本側に載っているものは除く
+  else await fromQiitaZenn(found);
 
   const fresh = [...found].filter(([k, x]) => !have.has(k) && !blocked(k, x.o));
   const today = Date.now(), old = [...have].filter(([, i]) => today - new Date(i.seen) > RECHECK_DAYS * 864e5).sort((a, b) => a[1].seen.localeCompare(b[1].seen)).slice(0, RECHECK_MAX);
@@ -196,12 +252,14 @@ async function main() {
     const p = await look(i.u);
     if (p.noindex) { have.delete(k); closed++; return; }
     if (p.gone || p.skip) { i.miss = (i.miss || 0) + 1; i.seen = new Date().toISOString().slice(0, 10); if (i.miss >= 2) { have.delete(k); closed++; } return; }
-    have.set(k, { ...shape({ url: i.u, d: i.d, o: i.o, r: i.r, s: found.get(k)?.s ?? i.s, t: i.t, c: i.c, p: found.get(k)?.p ?? i.p, via: i.via, repo: i.n }, p) });
+    have.set(k, { ...shape({ url: i.u, d: i.d, o: i.o, r: i.r, s: found.get(k)?.s ?? i.s, t: i.t, c: i.c, p: found.get(k)?.p ?? i.p, via: i.via, repo: i.n, lg: i.lg }, p) });
+    const now = have.get(k); if (now.d === i.d && i.dj) now.dj = i.dj;
   });
   const bad = await unsafe([...have.values()].map((i) => i.u));
   for (const [k, i] of have) if (blocked(k, i.o) || bad.has(i.u) || rejectReason(i)) have.delete(k);
 
   const items = [...have.values()].sort((a, b) => String(b.p).localeCompare(String(a.p))).slice(0, MAX);
+  if (WORLD) await translate(items, arg("--translate", 1500));
   if (prev.items.length > 100 && items.length < prev.items.length * 0.7) throw new Error(`件数が急に減りました（${prev.items.length} → ${items.length}）。上書きしません`);
   writeFileSync(OUT, JSON.stringify({ meta: { generatedAt: new Date().toISOString(), count: items.length, added, cursor }, items }).replace(/\},\{"n"/g, '},\n{"n"'));
   console.error(`候補${fresh.length}件 → 追加${added}件・終了${closed}件・合計${items.length}件　載せなかった理由:`, why);

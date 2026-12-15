@@ -207,6 +207,8 @@ const STR = {
   jpNote:{ja:n=>`個人が作って公開している日本のサイト <b>${n}件</b>。ジャンルを問わず毎日集めています。`,en:n=>`<b>${n}</b> sites made by people in Japan, collected daily.`},
   jpRandom:{ja:"🎲 どれか1つ開く",en:"🎲 Surprise me"},jpRemove:{ja:"掲載をやめてほしい方",en:"Remove my site"},
   jpMade:{ja:"🔧 作者の紹介",en:"🔧 About"},
+  tabWorld:{ja:"🌏 世界のサイト",en:"🌏 World sites"},
+  worldNote:{ja:n=>`世界中の人が作って公開しているサイト <b>${n}件</b>。説明は自動で日本語に訳しています。`,en:n=>`<b>${n}</b> sites made by people around the world, collected daily.`},
   tabAll:{ja:"📚 すべて",en:"📚 All"},tabPosts:{ja:"📰 紹介記事",en:"📰 Articles"},tabDir:{ja:"📂 カテゴリ一覧",en:"📂 All categories"},
   results:{ja:"件",en:" results"},
   noResults:{ja:"条件に合うサービスが見つかりませんでした。フィルタを解除するか、🤖AI検索をお試しください。",en:"No services match. Clear filters or try 🤖 AI Search."},
@@ -251,7 +253,8 @@ const DESC_NOISE = /\b(awesome list|curated list|a list of|collection of (links|
 const ADULT = /\bnsfw\b|porn|hentai|xxx|18\+|not-for-all-audiences|erotic|onlyfans/i;
 const isNoise = (name,topics,desc) => NAME_NOISE.test(name||"") || (topics||[]).some(t=>TOPIC_NOISE.has(t)) || DESC_NOISE.test(desc||"") || ADULT.test([name,desc,...(topics||[])].join(" "));
 
-const SRC = { gh:{name:"GitHub",color:"#e6edf3"}, gl:{name:"GitLab",color:"#fc6d26"}, cb:{name:"Codeberg",color:"#4793cc"}, hf:{name:"🤗 Spaces",color:"#ffd21e"}, hn:{name:"Show HN",color:"#ff6600"}, rd:{name:"Reddit",color:"#ff4500"}, dv:{name:"Dev.to",color:"#a3b3ff"}, bs:{name:"Bluesky",color:"#0085ff"}, ms:{name:"Mastodon",color:"#6364ff"}, lb:{name:"Lobsters",color:"#ac130d"}, qi:{name:"Qiita",color:"#55c500"}, zn:{name:"Zenn",color:"#3ea8ff"}, own:{name:"📌 Pick",color:"#3fb950"}, jp:{name:"🇯🇵 日本のサイト",color:"#ff8fa3"} };
+const SRC = { gh:{name:"GitHub",color:"#e6edf3"}, gl:{name:"GitLab",color:"#fc6d26"}, cb:{name:"Codeberg",color:"#4793cc"}, hf:{name:"🤗 Spaces",color:"#ffd21e"}, hn:{name:"Show HN",color:"#ff6600"}, rd:{name:"Reddit",color:"#ff4500"}, dv:{name:"Dev.to",color:"#a3b3ff"}, bs:{name:"Bluesky",color:"#0085ff"}, ms:{name:"Mastodon",color:"#6364ff"}, lb:{name:"Lobsters",color:"#ac130d"}, qi:{name:"Qiita",color:"#55c500"}, zn:{name:"Zenn",color:"#3ea8ff"}, own:{name:"📌 Pick",color:"#3fb950"}, jp:{name:"🇯🇵 日本のサイト",color:"#ff8fa3"}, ww:{name:"🌏 世界のサイト",color:"#7dd3fc"} };
+const SITE_TABS = ["jp","ww"], isSite = it => SITE_TABS.includes(it.src);
 
 const TLD_CC = { jp:"JP",de:"DE",fr:"FR",uk:"GB",in:"IN",br:"BR",kr:"KR",tw:"TW",es:"ES",it:"IT",nl:"NL",pl:"PL",ru:"RU",ca:"CA",au:"AU",ch:"CH",se:"SE",no:"NO",fi:"FI",dk:"DK",cz:"CZ",at:"AT",be:"BE",pt:"PT",gr:"GR",tr:"TR",il:"IL",sg:"SG",id:"ID",th:"TH",vn:"VN",my:"MY",ph:"PH",mx:"MX",ar:"AR",cl:"CL",nz:"NZ",ie:"IE",ua:"UA",hu:"HU",ro:"RO",bg:"BG",hr:"HR",rs:"RS",sk:"SK",si:"SI",cn:"CN",hk:"HK" };
 const tldCountry = u => { try { const t = new URL(u).hostname.split(".").pop().toLowerCase(); return TLD_CC[t] || null; } catch(e){ return null; } };
@@ -320,7 +323,8 @@ const EN_MAPS = {
   age:{"今月":"This month","3ヶ月以内":"Last 3 months","1年以内":"This year","1年以上前":"Older"},
 };
 const disp = (g,v) => L==="ja" ? v : (EN_MAPS[g]&&EN_MAPS[g][v]) || v;
-const FACET_HEADS = {host:{ja:"📍 置き場所",en:"📍 Hosted on"},co:{ja:"🌍 国",en:"🌍 Country"},uc:{ja:"🎯 用途",en:"🎯 Use case"},genre:{ja:"🧩 ジャンル",en:"🧩 Genre"},src:{ja:"🌍 提供元",en:"🌍 Source"},lang:{ja:"💻 開発言語",en:"💻 Language"},feat:{ja:"✨ 特徴",en:"✨ Features"},scale:{ja:"⭐ 人気規模",en:"⭐ Popularity"},age:{ja:"🕒 公開時期",en:"🕒 Launched"},lic:{ja:"📜 ライセンス",en:"📜 License"}};
+const LG_NAMES = {en:["英語","English"],es:["スペイン語","Spanish"],pt:["ポルトガル語","Portuguese"],fr:["フランス語","French"],de:["ドイツ語","German"],it:["イタリア語","Italian"],nl:["オランダ語","Dutch"],pl:["ポーランド語","Polish"],tr:["トルコ語","Turkish"],ru:["ロシア語","Russian"],uk:["ウクライナ語","Ukrainian"],ko:["韓国語","Korean"],zh:["中国語","Chinese"],vi:["ベトナム語","Vietnamese"],id:["インドネシア語","Indonesian"],th:["タイ語","Thai"],ar:["アラビア語","Arabic"],hi:["ヒンディー語","Hindi"]};
+const FACET_HEADS = {lg:{ja:"🗣 サイトの言葉",en:"🗣 Site language"},host:{ja:"📍 置き場所",en:"📍 Hosted on"},co:{ja:"🌍 国",en:"🌍 Country"},uc:{ja:"🎯 用途",en:"🎯 Use case"},genre:{ja:"🧩 ジャンル",en:"🧩 Genre"},src:{ja:"🌍 提供元",en:"🌍 Source"},lang:{ja:"💻 開発言語",en:"💻 Language"},feat:{ja:"✨ 特徴",en:"✨ Features"},scale:{ja:"⭐ 人気規模",en:"⭐ Popularity"},age:{ja:"🕒 公開時期",en:"🕒 Launched"},lic:{ja:"📜 ライセンス",en:"📜 License"}};
 const LANG_COLORS = {JavaScript:"#f1e05a",TypeScript:"#3178c6",Python:"#3572A5",Go:"#00ADD8",Rust:"#dea584",Java:"#b07219","C++":"#f34b7d",C:"#555555","C#":"#178600",PHP:"#4F5D95",Ruby:"#701516",Swift:"#F05138",Kotlin:"#A97BFF",Dart:"#00B4AB",Vue:"#41b883",Svelte:"#ff3e00",HTML:"#e34c26",CSS:"#663399",Shell:"#89e051",Elixir:"#6e4a7e",Scala:"#c22d40",Zig:"#ec915c",Lua:"#000080",gradio:"#ffd21e",streamlit:"#ff4b4b",docker:"#2496ed",static:"#8b949e"};
 
 const DICT = {
@@ -393,6 +397,7 @@ function featOf(it){
 const siteKey = u => { try { const x=new URL(u); return (x.hostname+x.pathname.replace(/\/(index\.html?)?$/,"")).toLowerCase(); } catch(e){ return null; } };
 const FACETS = [
   {id:"uc", top:24, get:ucGet},
+  {id:"lg", top:20, get:it=>it.lg?[it.lg]:[]},
   {id:"host", top:6, get:it=>it.host?[it.host]:[]},
   {id:"genre", top:16, get:it=>[genreOf(it)]},
   {id:"src", top:9, get:it=>[SRC[it.src]?.name||it.src]},
@@ -403,7 +408,7 @@ const FACETS = [
   {id:"age", top:6, get:it=>[ageOf(it.c)]},
   {id:"lic", top:8, get:it=>it.lic?[it.lic]:[]},
 ];
-const dispFacet = (g,v) => g==="co" ? flagOf(v)+" "+countryName(v) : (g==="src"||g==="lang"||g==="lic" ? v : disp(g==="genre"?"genre":g,v));
+const dispFacet = (g,v) => g==="lg" ? (LG_NAMES[v]||[v,v])[L==="ja"?0:1] : g==="co" ? flagOf(v)+" "+countryName(v) : (g==="src"||g==="lang"||g==="lic" ? v : disp(g==="genre"?"genre":g,v));
 
 /* ===== データ読み込み ===== */
 async function boot(){
@@ -423,6 +428,7 @@ async function boot(){
       for(const c of cl){ state.items.push({src:c.src||"own",f:c.f||c.n,n:c.n,o:c.o||"",a:c.a||"",u:c.u||c.h||"#",h:c.h||null,d:c.d||"",dj:c.dj||(/[぀-ヿ]/.test(c.d||"")?c.d:null),e:c.e||null,s:c.s||0,fk:0,l:c.l||null,t:c.t||[],lic:c.lic||null,c:c.c||new Date().toISOString(),p:c.p||new Date().toISOString(),cats:c.cats||[],uc:c.uc}); } } }catch(e){}
   }
   buildAll();
+  if(state.mode==="auto") loadWorld();
 }
 
 /* 日本のサイト（scripts/fetch-jp-sites.mjs が作る）。すでに載っているものは、置き場所だけ書き足す */
@@ -432,10 +438,24 @@ async function loadJp(){
     const byKey=new Map(state.items.filter(i=>i.h).map(i=>[siteKey(i.h),i]));
     for(const x of (await r.json()).items||[]){
       const same=byKey.get(siteKey(x.u));
-      if(same){ same.host=x.host; same.cats=[...(same.cats||[]),"jp"]; same.r=x.r; continue; }
+      if(same){ same.host=x.host; continue; } // 人気作の一覧に既にあるものは、サイトのタブには出さない（個人のサイトだけ並べる）
       state.items.push({src:"jp",f:siteKey(x.u),n:x.n,o:x.o||"",a:"",u:x.u,h:x.u,r:x.r,via:x.via,d:x.d||"",dj:x.d||"",e:null,s:x.s||0,fk:0,l:null,t:x.t||[],lic:null,c:x.c,p:x.p,cats:["jp"],co:"JP",uc:x.g,host:x.host,img:x.img});
     }
     if(L==="ja"&&!state.q) state.tab="jp";
+  }catch(e){}
+}
+
+/* 世界のサイト。件数が多いので、最初の画面を出したあとに読む */
+async function loadWorld(){
+  try{
+    const r=await fetch("data/world-sites.json",{cache:"no-store"}); if(!r.ok) return;
+    const byKey=new Map(state.items.filter(i=>i.h).map(i=>[siteKey(i.h),i]));
+    for(const x of (await r.json()).items||[]){
+      const same=byKey.get(siteKey(x.u));
+      if(same){ same.host=x.host; same.lg=x.lg; continue; }
+      state.items.push({src:"ww",f:siteKey(x.u),n:x.n,o:x.o||"",a:"",u:x.u,h:x.u,r:x.r,via:x.via,d:x.d||"",dj:x.dj||null,e:null,s:x.s||0,fk:0,l:null,t:x.t||[],lic:null,c:x.c,p:x.p,cats:["ww"],co:null,uc:x.g,host:x.host,lg:x.lg,img:x.img});
+    }
+    computeMixed(); renderTabs(); renderSidebar(); renderStatus(); if(["ww","all","favs","dir"].includes(state.tab)) render();
   }catch(e){}
 }
 
@@ -533,7 +553,7 @@ async function liveFetch(){
 /* ===== 集計 ===== */
 function countBy(get){
   const m=new Map();
-  const pool=state.tab==="jp"?state.items.filter(i=>(i.cats||[]).includes("jp")):state.items; // 見ているタブの中の件数を出す
+  const pool=SITE_TABS.includes(state.tab)?state.items.filter(i=>(i.cats||[]).includes(state.tab)):state.items; // 見ているタブの中の件数を出す
   for(const it of pool) for(const v of get(it)) if(v) m.set(v,(m.get(v)||0)+1);
   return [...m.entries()].sort((a,b)=>b[1]-a[1]);
 }
@@ -577,12 +597,12 @@ function buildAll(){ computeMixed(); updateTexts(); renderTabs(); renderSidebar(
 
 function renderTabs(){
   const cnt = id => id==="all" ? state.items.length : id==="favs" ? state.favs.size : state.items.filter(i=>(i.cats||[]).includes(id)).length;
-  const defs=[...(cnt("jp")?[{id:"jp",label:T("tabJp")}]:[]),...CATEGORIES.map(c=>({id:c.id,label:CAT_LABELS[c.id][L]})),{id:"all",label:T("tabAll")},{id:"favs",label:T("tabFavs")},{id:"posts",label:T("tabPosts")},{id:"dir",label:T("tabDir")}];
+  const defs=[...(cnt("jp")?[{id:"jp",label:T("tabJp")}]:[]),...(cnt("ww")?[{id:"ww",label:T("tabWorld")}]:[]),...CATEGORIES.map(c=>({id:c.id,label:CAT_LABELS[c.id][L]})),{id:"all",label:T("tabAll")},{id:"favs",label:T("tabFavs")},{id:"posts",label:T("tabPosts")},{id:"dir",label:T("tabDir")}];
   $("#tabs").innerHTML = defs.map(d=>`<button class="tab${d.id===state.tab?" on":""}" data-tab="${d.id}">${d.label}${d.id!=="dir"&&d.id!=="posts"?`<span class="cnt">${cnt(d.id)}</span>`:d.id==="posts"?`<span class="cnt">${state.articles.length}</span>`:""}</button>`).join("");
 }
 
 function renderSidebar(){
-  $("#sidebar").innerHTML = FACETS.filter(fc=>state.tab!=="jp"||["uc","host","age"].includes(fc.id)||state.facets[fc.id]).map(fc=>{
+  $("#sidebar").innerHTML = FACETS.filter(fc=>!SITE_TABS.includes(state.tab)||["uc","lg","host","age"].includes(fc.id)||state.facets[fc.id]).map(fc=>{
     const rows=countBy(fc.get).slice(0,fc.top);
     if(!rows.length)return"";
     return `<div class="fgroup"><div class="fhead">${FACET_HEADS[fc.id][L]}</div>`+
@@ -628,12 +648,12 @@ function render(){
     list.sort(sorters[state.sort]);
     if(state.jpFirst){ const jp=list.filter(x=>x.it.co==="JP"), rest=list.filter(x=>x.it.co!=="JP"); list=[...jp,...rest]; }
   }
-  if(state.tab!=="jp"&&!state.q&&!state.facets.host&&!state.ai&&state.tab!=="favs"&&state.tab!=="all") list=list.filter(x=>x.it.src!=="jp");
+  if(!SITE_TABS.includes(state.tab)&&!state.q&&!state.facets.host&&!state.ai&&state.tab!=="favs"&&state.tab!=="all") list=list.filter(x=>!isSite(x.it));
   state.list=list;
   $("#rescount").textContent=list.length+T("results");
   const slice=list.slice(0,state.shown);
   const moreN=list.length-slice.length;
-  const head=state.tab==="jp"?`<div class="jphead"><span>${T("jpNote")(list.length)}</span><button class="retry" id="jprandom" style="margin:0">${T("jpRandom")}</button><a href="https://github.com/metamonNo/oss-times/issues/new?title=${encodeURIComponent("[掲載をやめる] ")}" target="_blank" rel="noopener">${T("jpRemove")}</a></div>`:"";
+  const head=SITE_TABS.includes(state.tab)?`<div class="jphead"><span>${T(state.tab==="jp"?"jpNote":"worldNote")(list.length)}</span><button class="retry" id="jprandom" style="margin:0">${T("jpRandom")}</button><a href="https://github.com/metamonNo/oss-times/issues/new?title=${encodeURIComponent("[掲載をやめる] ")}" target="_blank" rel="noopener">${T("jpRemove")}</a></div>`:"";
   el.innerHTML=head+(list.length
     ? `<div class="grid">${slice.map(x=>card(x.it,x.reason)).join("")}</div>`+(moreN>0?`<div class="state" style="padding:24px"><button class="retry" id="morebtn">${T("more")(moreN)}</button></div>`:"")
     : `<div class="state">${T("noResults")}</div>`);
@@ -648,7 +668,7 @@ function thumbInner(it){
   return `<div class="ph">${phTxt}</div>${og}
     ${isNew?`<span class="badge-new">${esc(STR.day[L](Math.max(1,Math.floor(daysSince(it.c)))))}</span>`:""}
     ${genre&&genre!=="その他"?`<span class="badge-genre">${esc(disp("genre",genre))}</span>`:""}
-    <span class="badge-src" style="color:${src.color}">${esc(it.src==="jp"?it.host:src.name)}</span>`;
+    <span class="badge-src" style="color:${src.color}">${esc(isSite(it)?it.host:src.name)}</span>`;
 }
 
 function card(it,reason){
@@ -665,13 +685,14 @@ function card(it,reason){
     <div class="titlerow">
       ${it.a?`<img loading="lazy" src="${esc(it.a)}" alt="" onerror="this.remove()">`:""}
       <a class="name" href="${esc(it.u)}" target="_blank" rel="noopener">${it.o&&it.o!==it.n?`<span class="owner">${esc(it.o)}/</span>`:""}${esc(it.n)}</a>
-      ${it.src==="jp"&&!it.s?"":`<span class="stars">★ ${fmtStars(it.s)}</span>`}
+      ${isSite(it)&&!it.s?"":`<span class="stars">★ ${fmtStars(it.s)}</span>`}
     </div>
     ${reason?`<div class="aireason">🤖 ${esc(reason)}</div>`:""}
     <p class="desc" ${showTr?`title="${esc(T("orig")+it.d)}"`:""}>${showTr?'<span class="trbadge">訳</span>':""}${esc(descText)||T("noDesc")}</p>
     <div class="topics">${(it.t||[]).slice(0,5).map(t=>`<span class="tp">${esc(t)}</span>`).join("")}</div>
     <div class="meta">
       ${it.l?`<span class="lang" style="--lc:${lc}">${esc(it.l)}</span>`:""}
+      ${it.lg?`<span>🗣 ${esc(dispFacet("lg",it.lg))}</span>`:""}
       ${it.lic?`<span>${esc(it.lic)}</span>`:""}
       ${it.co?`<span>${flagOf(it.co)} ${esc(countryName(it.co))}</span>`:""}
       <span>${T("updated")}${rel(it.p)}</span>
@@ -680,7 +701,7 @@ function card(it,reason){
   </div>
   <div class="actions">
     ${it.h?`<a class="btn site" href="${esc(it.h)}" target="_blank" rel="noopener">${T("visit")}</a>`:""}
-    <a class="btn" href="${esc(it.src==="jp"?it.r:it.u)}" target="_blank" rel="noopener">${it.src==="jp"?T("jpMade"):esc(SRC[it.src]?.name||"Link")}</a>
+    <a class="btn" href="${esc(isSite(it)?it.r:it.u)}" target="_blank" rel="noopener">${isSite(it)?T("jpMade"):esc(SRC[it.src]?.name||"Link")}</a>
     <button class="btn favbtn${fav?" on":""}" data-fav="${esc(key)}" title="favorite">${fav?"♥":"♡"}</button>
   </div>
 </article>`;
@@ -814,7 +835,7 @@ $("#sidebar").addEventListener("click",e=>{
 });
 $("#tabs").addEventListener("click",e=>{
   const b=e.target.closest(".tab"); if(!b)return;
-  if(b.dataset.tab!==state.tab&&(b.dataset.tab==="jp"||state.tab==="jp")) for(const g in state.facets) state.facets[g]=null; // 絞り込みの中身がタブで違うので持ち越さない
+  if(b.dataset.tab!==state.tab&&(SITE_TABS.includes(b.dataset.tab)||SITE_TABS.includes(state.tab))) for(const g in state.facets) state.facets[g]=null; // 絞り込みの中身がタブで違うので持ち越さない
   state.tab=b.dataset.tab; state.shown=CHUNK; renderTabs(); renderSidebar(); render();
 });
 $("#content").addEventListener("click",e=>{
