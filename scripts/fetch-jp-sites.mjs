@@ -71,24 +71,25 @@ export function langOf(text, htmlLang, wordLang) {
 }
 
 /* ===== ジャンル分け ===== */
+/* 日本語（訳文を含む）と英語の両方で見る。英語は語の頭で合わせ、game が gamepad 等に当たりすぎないようにする */
 const GENRES = [
-  ["🎮 ゲーム・趣味", /ゲーム|パズル|麻雀|将棋|囲碁|ポケモン|アニメ|漫画|マンガ|推し|占い|おみくじ|競馬|釣り|キャンプ|ドット絵|クイズ|\bgame\b/i],
-  ["📚 学習・教育", /学習|勉強|英語|英単語|漢字|試験|資格|過去問|授業|学校|教育|数学|算数|理科|歴史|暗記|教材|問題集|入門|\bquiz\b/i],
-  ["💰 家計・会計・お金", /家計|税|年金|給料|給与|年収|株|投資|資産|ローン|確定申告|請求書|見積|会計|仮想通貨|NISA|節約/i],
-  ["✈️ 旅行・地図・移動", /旅行|観光|地図|マップ|電車|駅|路線|バス|ドライブ|温泉|神社|散歩|ルート/],
-  ["🚨 防災・天気", /防災|地震|津波|避難|天気|気象|台風|ハザード/],
-  ["🏥 介護・医療・健康", /介護|医療|病院|健康|薬|筋トレ|ダイエット|血圧|看護|睡眠|運動|体重|妊娠|育児/],
-  ["🍳 料理・お店", /レシピ|料理|献立|ラーメン|カフェ|お酒|日本酒|コーヒー|レストラン|飲食|グルメ/],
-  ["📅 予定・予約・時間管理", /カレンダー|予定|予約|タイマー|スケジュール|シフト|勤怠|タスク|TODO|ポモドーロ/i],
-  ["📷 写真・動画・デザイン", /写真|画像|動画|デザイン|配色|イラスト|アイコン|サムネ|アート|ファッション/],
-  ["🎵 音楽・音声", /音楽|楽器|作曲|コード進行|ピアノ|ギター|音声|ボカロ|カラオケ|メトロノーム/],
-  ["📝 メモ・文書・文字", /メモ|日記|文章|文字数|議事録|Markdown|読書|小説|俳句|短歌|PDF/i],
-  ["📊 データ・調べもの", /データ|可視化|統計|グラフ|ダッシュボード|選挙|ランキング|比較|一覧|検索|まとめ/],
-  ["🏢 仕事・お店の道具", /業務|在庫|顧客|見積|経費|求人|就活|転職|会社|不動産|営業|農業/],
-  ["🤖 AI活用", /\bAI\b|生成AI|GPT|Claude|Gemini|LLM|機械学習/i],
-  ["🛠 開発・技術", /開発者|プログラミング|エンジニア|API|JSON|正規表現|SQL|Docker|コード|ライブラリ/i],
-  ["👤 自己紹介・ブログ", /ポートフォリオ|portfolio|ブログ|blog|自己紹介/i],
-  ["🧮 計算・変換・便利ツール", /計算|変換|ジェネレーター|生成ツール|メーカー|シミュレー|診断|抽選|ルーレット|ツール/],
+  ["🎮 ゲーム・趣味", /ゲーム|パズル|麻雀|将棋|囲碁|ポケモン|アニメ|漫画|マンガ|推し|占い|おみくじ|競馬|釣り|キャンプ|ドット絵|クイズ|\b(games?|gaming|puzzles?|chess|sudoku|wordle|tetris|rpg|arcade|platformer|roguelike|minecraft|pok[eé]mon|anime|manga|tarot|trivia|quiz(zes)?|board ?game|card game|idle game|speedrun|fan ?site)\b/i],
+  ["📚 学習・教育", /学習|勉強|英語|英単語|漢字|試験|資格|過去問|授業|学校|教育|数学|算数|理科|歴史|暗記|教材|問題集|入門|\b(learn(ing)?|educat\w*|students?|teachers?|school|course|lessons?|study|flash ?cards?|vocabulary|language learning|math(s|ematics)?|physics|chemistry|biology|astronomy|history|tutor\w*|exam|homework help|typing|kids)\b/i],
+  ["💰 家計・会計・お金", /家計|税|年金|給料|給与|年収|株|投資|資産|ローン|確定申告|請求書|見積|会計|仮想通貨|NISA|節約|\b(budget\w*|financ\w*|money|expenses?|invoic\w*|tax(es)?|stocks?|invest\w*|portfolio tracker|loan|mortgage|salary|accounting|savings?|crypto(currency)?|trading)\b/i],
+  ["✈️ 旅行・地図・移動", /旅行|観光|地図|電車|駅|路線|バス|ドライブ|温泉|神社|散歩|\b(travel\w*|trips?|tour\w*|maps?|geo\w*|gis|transit|trains?|bus(es)?|flights?|airports?|cycling|bikes?|hiking|routes? planner|navigation)\b/i],
+  ["🚨 防災・天気", /防災|地震|津波|避難|天気|気象|台風|ハザード|\b(weather|earthquakes?|disasters?|climate|forecast|storms?|floods?|wildfires?|air quality)\b/i],
+  ["🏥 介護・医療・健康", /介護|医療|病院|健康|薬|筋トレ|ダイエット|血圧|看護|睡眠|運動|体重|妊娠|育児|\b(health\w*|medical|medicine|clinic\w*|fitness|workouts?|gym|nutrition|diet|sleep|mental|meditation|therapy|patients?|doctors?|pregnan\w*|baby)\b/i],
+  ["🍳 料理・お店", /レシピ|料理|献立|ラーメン|カフェ|お酒|日本酒|コーヒー|レストラン|飲食|グルメ|\b(recipes?|cooking|food|meals?|restaurants?|cafe|coffee|wine|beer|kitchen|bakery|groceries)\b/i],
+  ["📅 予定・予約・時間管理", /カレンダー|予定|予約|タイマー|スケジュール|シフト|勤怠|タスク|TODO|ポモドーロ|\b(calendars?|schedul\w*|bookings?|reservations?|timers?|todo|to-do|tasks?|habits?|pomodoro|productivity|planner|time ?track\w*|reminders?)\b/i],
+  ["📷 写真・動画・デザイン", /写真|画像|動画|デザイン|配色|イラスト|アイコン|サムネ|アート|ファッション|\b(photos?|images?|pictures?|videos?|design|colou?rs?|palettes?|icons?|fonts?|illustrat\w*|drawing|paint\w*|pixel art|svg|3d|shaders?|wallpapers?|art|gallery|fashion)\b/i],
+  ["🎵 音楽・音声", /音楽|楽器|作曲|コード進行|ピアノ|ギター|音声|ボカロ|カラオケ|メトロノーム|\b(music\w*|songs?|audio|sound|synth\w*|piano|guitar|drums?|chords?|midi|podcasts?|radio|metronome|beats?|lyrics)\b/i],
+  ["📝 メモ・文書・文字", /メモ|日記|文章|文字数|議事録|Markdown|読書|小説|俳句|短歌|PDF|\b(notes?|note-taking|journal|diary|writing|writers?|markdown|pdf|documents?|books?|reading|novels?|poems?|poetry|text editor|wiki)\b/i],
+  ["📊 データ・調べもの", /データ|可視化|統計|グラフ|ダッシュボード|選挙|ランキング|比較|一覧|検索|まとめ|\b(data|datasets?|visuali[sz]\w*|statistics|charts?|graphs?|dashboards?|analytics|elections?|rankings?|compar\w*|search|directory|explorer|open data|tracker)\b/i],
+  ["🏢 仕事・お店の道具", /業務|在庫|顧客|見積|経費|求人|就活|転職|会社|不動産|営業|農業|\b(business|crm|inventory|customers?|jobs?|careers?|resume|cv|hiring|real estate|small business|freelanc\w*|farm\w*|shop|store|e-?commerce)\b/i],
+  ["🤖 AI活用", /\bAI\b|生成AI|GPT|Claude|Gemini|LLM|機械学習|\b(llms?|chatbots?|agents?|machine learning|neural|openai|ollama|rag|prompts?|mcp)\b/i],
+  ["🛠 開発・技術", /開発者|プログラミング|エンジニア|API|JSON|正規表現|SQL|Docker|コード|ライブラリ|\b(developers?|programming|code|coding|cli|sdk|library|framework|plugin|extension|github|git|regex|json|yaml|sql|database|docker|kubernetes|devops|terminal|compiler|python|javascript|typescript|rust|golang|documentation|docs)\b/i],
+  ["👤 自己紹介・ブログ", /ポートフォリオ|portfolio|ブログ|blog|自己紹介|\b(personal (site|website|page)|about me|homepage|resume site)\b/i],
+  ["🧮 計算・変換・便利ツール", /計算|変換|ジェネレーター|生成ツール|メーカー|シミュレー|診断|抽選|ルーレット|ツール|\b(calculators?|convert\w*|generators?|simulat\w*|tools?|utilit\w*|random|picker|qr|password generator|unit|editor|viewer|playground)\b/i],
 ];
 export function genresOf(text) { const g = GENRES.filter(([, re]) => re.test(text)).map(([l]) => l).slice(0, 3); return g.length ? g : ["🧩 そのほか"]; }
 
@@ -260,6 +261,7 @@ async function main() {
 
   const items = [...have.values()].sort((a, b) => String(b.p).localeCompare(String(a.p))).slice(0, MAX);
   if (WORLD) await translate(items, arg("--translate", 1500));
+  else for (const it of items) it.g = genresOf([it.n, it.d, ...(it.t || [])].join(" ")); // 分け方を直したら、前からある分も毎回分け直す
   if (prev.items.length > 100 && items.length < prev.items.length * 0.7) throw new Error(`件数が急に減りました（${prev.items.length} → ${items.length}）。上書きしません`);
   writeFileSync(OUT, JSON.stringify({ meta: { generatedAt: new Date().toISOString(), count: items.length, added, cursor }, items }).replace(/\},\{"n"/g, '},\n{"n"'));
   console.error(`候補${fresh.length}件 → 追加${added}件・終了${closed}件・合計${items.length}件　載せなかった理由:`, why);
